@@ -1,5 +1,6 @@
 #include <iostream>
 #include <cstring>
+#include <exception>
 
 using namespace std;
 
@@ -81,8 +82,7 @@ int main() {
     
     // Въвеждане на размера n
     if (!(cin >> n) || n <= 0) {
-        cout << "Invalid size!" << endl;
-        return 1;
+        throw std::exception("Invalid size!"); // std::invalid_argument
     }
 
     // Динамично заделяне на памет за матрицата (като плосък масив)
@@ -99,7 +99,7 @@ int main() {
     // Заделяме буфер. Приемаме, че низът няма да е по-дълъг от 100 за този пример.
     char searchStr[101];
     cout << "Enter search string: ";
-    cin.get(); //Тъй като използваме cin по-рано, в буфера имаме останал '\n'. С това взимаме този елемент от буфера.
+    cin >> ws; //Тъй като използваме cin по-рано, в буфера имаме останал '\n' (и евентуално интервали). ws ги прескача, иначе getline би прочел празен низ.
     //По-добра практика е да се използва само cin.getline, вместо да се редуват cin >> и cin.getline(). В случая просто беше по-лесно за въвеждане на матрицата.
     cin.getline(searchStr, 101);
 

@@ -1,10 +1,11 @@
 #include <iostream>
+#include <climits>
 
 using namespace std;
 
 // 1. my_strlen: Връща дължината на низа
-unsigned int my_strlen(const char* str) {
-    unsigned int length = 0;
+size_t my_strlen(const char* str) {
+    size_t length = 0;
     while (str[length] != '\0') {
         length++;
     }
@@ -75,6 +76,7 @@ const char* my_strstr(const char* haystack, const char* needle) {
 }
 
 // 6. my_atoi: Преобразува низ в цяло число
+// Както и при стандартната atoi, резултат извън диапазона на int е недефинирано поведение
 int my_atoi(const char* str) {
     int res = 0;
     int sign = 1;
@@ -113,37 +115,32 @@ void reverse_str(char* str, int length) {
     }
 }
 
-// 7. my_itoa: Преобразува число в низ (в дадена бройна система, стандартно 10)
-char* my_itoa(int value, char* str, int base) {
+// 7. my_itoa: Преобразува число в низ (в десетична бройна система)
+//
+// Готовата функция (нестандартна, в MSVC е _itoa от <cstdlib>) има сигнатура:
+//     char* itoa(int value, char* str, int base);
+// - base е бройната система (от 2 до 36), като за цифри над 9 се ползват букви a-z
+//   Пример: itoa(255, buf, 16) -> "ff", itoa(5, buf, 2) -> "101"
+// - знак '-' се изписва само при base == 10, при другите основи отрицателното
+//   число се тълкува като unsigned (itoa(-255, buf, 16) -> "ffffff01")
+// - връща указател към str
+//
+// Тук за простота приемаме само value и str и винаги работим с основа 10.
+char* my_itoa(int value, char* str) {
     int i = 0;
-    bool isNegative = false;
+    bool isNegative = value < 0;
 
-    // Валидация за базата (стандартно itoa поддържа бази от 2 до 36)
-    if (base < 2 || base > 36) {
-        *str = '\0';
-        return str;
+    // long long, защото -INT_MIN не се побира в int
+    long long number = value;
+    if (isNegative) {
+        number = -number;
     }
 
-    // Обработка на 0
-    if (value == 0) {
-        str[i++] = '0';
-        str[i] = '\0';
-        return str;
-    }
-
-    // Обработка на отрицателни числа (само за десетична бройна система)
-    if (value < 0 && base == 10) {
-        isNegative = true;
-        value = -value;
-    }
-
-    // Извличане на цифрите
-    while (value != 0) {
-        int rem = value % base;
-        // Ако rem > 9, използваме букви (a-z)
-        str[i++] = (rem > 9) ? (rem - 10) + 'a' : rem + '0';
-        value = value / base;
-    }
+    // Извличане на цифрите отзад напред (do-while, за да обработим и 0)
+    do {
+        str[i++] = number % 10 + '0';
+        number /= 10;
+    } while (number != 0);
 
     // Добавяне на минус, ако е необходимо
     if (isNegative) {
@@ -198,11 +195,17 @@ int main() {
     // 7. Тест my_itoa
     char numBuffer[20];
     int number = -4567;
-    my_itoa(number, numBuffer, 10);
-    cout << "7. my_itoa (-4567, base 10) = " << numBuffer << endl;
-    
-    my_itoa(255, numBuffer, 16);
-    cout << "   my_itoa (255, base 16)   = " << numBuffer << endl;
+    my_itoa(number, numBuffer);
+    cout << "7. my_itoa (-4567)   = " << numBuffer << endl;
+
+    my_itoa(255, numBuffer);
+    cout << "   my_itoa (255)     = " << numBuffer << endl;
+
+    my_itoa(INT_MIN, numBuffer);
+    cout << "   my_itoa (INT_MIN) = " << numBuffer << endl;
+
+    my_itoa(0, numBuffer);
+    cout << "   my_itoa (0)       = " << numBuffer << endl;
 
     return 0;
 }

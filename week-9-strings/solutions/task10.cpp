@@ -1,63 +1,50 @@
 #include <iostream>
-#include <cstring>
 
-const int MAX_SIZE = 1024;
+const int MAX_SIZE = 1024 + 1;
 
-void remove_duplicating_asterisks(char* string, char* result) {
-  char previous_char = '\0'; //We need to make sure that it is not the same as the first char
-  // It can be empty string, but this is the default result, so its not a problem
-   
-  while(*string) {
-    if (*string == '*' && *string == previous_char) {
-      string++;
-      continue;
-    }
+bool match_string_with_scheme(const char* string, const char* scheme) {
+  // Последната срещната '*' в схемата и позицията в низа, от която тя започва да "поглъща" символи
+  const char* last_asterisk = nullptr;
+  const char* asterisk_match = nullptr;
 
-    *result = *string;
-    result++;
-    previous_char = *string;
-    string++;
-  }
-}
-
-
-bool match_string_with_scheme(char* string, char* scheme) {
-  char* previous_asterisk = nullptr;
-
-  while(*string != '\0') {
-    if (*scheme == '\0') {
-      if (!previous_asterisk) {
-        return false;
-      }
-      scheme = previous_asterisk;
-    }
+  while (*string != '\0') {
     if (*scheme == '*') {
-      previous_asterisk = scheme;
+      // Първо опитваме '*' да погълне 0 символа
+      last_asterisk = scheme;
+      asterisk_match = string;
       scheme++;
     }
-    if (*scheme == '?' || *scheme == *string) {
+    else if (*scheme == '?' || *scheme == *string) {
       scheme++;
+      string++;
     }
-    else if (*scheme != '?' && *scheme != *string) {
-      if (!previous_asterisk) {
-        return false;
-      }
-      scheme = previous_asterisk;
+    else if (last_asterisk) {
+      // Разминаване - последната '*' поглъща още един символ и пробваме отново след нея.
+      // Връщаме и позицията в низа, иначе бихме пропуснали съвпадения (напр. "aab" и "*ab").
+      asterisk_match++;
+      string = asterisk_match;
+      scheme = last_asterisk + 1;
     }
-    string++;
+    else {
+      return false;
+    }
   }
 
-  if (*scheme != '\0') {
-    return strcmp(scheme, "*") == 0;
+  // Низът свърши - остатъкът от схемата трябва да е само от '*'
+  while (*scheme == '*') {
+    scheme++;
   }
-  return true;
+  return *scheme == '\0';
 }
 
 int main() {
-  char string[MAX_SIZE] = "Hello", scheme[MAX_SIZE] = "Hel?o*", new_scheme[MAX_SIZE] = "";
+  char string[MAX_SIZE] = "", scheme[MAX_SIZE] = "";
 
-  remove_duplicating_asterisks(scheme, new_scheme);
+  std::cout << "Scheme: ";
+  std::cin.getline(scheme, MAX_SIZE);
+  std::cout << "String: ";
+  std::cin.getline(string, MAX_SIZE);
 
-  std::cout << match_string_with_scheme(string, new_scheme) << std::endl;
+  std::cout << std::boolalpha << match_string_with_scheme(string, scheme) << std::endl;
   return 0;
 }
